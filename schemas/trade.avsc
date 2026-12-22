@@ -1,0 +1,18 @@
+{
+  "type": "record",
+  "name": "Trade",
+  "namespace": "id.indodax.market",
+  "doc": "One executed trade on Indodax, as collected (not yet deduplicated).",
+  "fields": [
+    {"name": "pair", "type": "string", "doc": "Pair id, e.g. btcidr"},
+    {"name": "seq", "type": "long", "doc": "Exchange trade sequence number; (pair, seq) is unique"},
+    {"name": "side", "type": {"type": "enum", "name": "Side", "symbols": ["buy", "sell"]}},
+    {"name": "price", "type": "string", "doc": "Exact decimal, IDR per unit"},
+    {"name": "volume_idr", "type": "string", "doc": "Exact decimal, IDR"},
+    {"name": "volume_base", "type": "string", "doc": "Exact decimal, base coin units"},
+    {"name": "trade_ts_ms", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "ingest_ts_ms", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "source", "type": "string", "doc": "ws | ws_recover | rest"},
+    {"name": "ws_offset", "type": ["null", "long"], "default": null}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "_source": "Copied from btcid/indodax-official-api-docs Marketdata-websocket.md and Public-RestAPI.md",
+  "auth_reply": {"id": 1, "result": {"client": "9690f773-a529-4277-9b09-57fa3ddea251", "version": "2.8.6", "expires": true, "ttl": 311392452}},
+  "subscribe_reply": {"id": 2, "result": {"recoverable": true, "epoch": "1633996541", "offset": 243555}},
+  "trade_publication": {"result": {"channel": "market:trade-activity-btcidr", "data": {"data": [["btcidr", 1635274052, 21999427, "buy", 881991000, "29740", "0.00003372"]], "offset": 243556}}},
+  "recover_reply": {"id": 2, "result": {"recoverable": true, "epoch": "1630401092", "publications": [{"data": [[1635245109, 4673347, 14130, "17.75166439"]], "offset": 820574}, {"data": [[1635245114, 4673348, 14130, "10.00000000"]], "offset": 820575}], "offset": 820577}},
+  "rest_trades": [
+    {"date": "1571207255", "price": "511", "amount": "123.19523759", "tid": "1623490", "type": "sell"},
+    {"date": "1571207236", "price": "512", "amount": "121.42187500", "tid": "1623489", "type": "buy"}
+  ],
+  "pairs": [
+    {"id": "btcidr", "symbol": "BTCIDR", "base_currency": "idr", "traded_currency": "btc", "ticker_id": "btc_idr"},
+    {"id": "catidr", "symbol": "CATIDR", "base_currency": "idr", "traded_currency": "cat", "ticker_id": "cat_idr", "is_maintenance": 0, "is_market_suspended": 0},
+    {"id": "ethidr", "symbol": "ETHIDR", "base_currency": "idr", "traded_currency": "eth", "ticker_id": "eth_idr", "is_maintenance": 1},
+    {"id": "ethbtc", "symbol": "ETHBTC", "base_currency": "btc", "traded_currency": "eth", "ticker_id": "eth_btc"}
+  ],
+  "ticker_all": {"tickers": {
+    "btc_idr": {"vol_idr": "25800033297", "last": "117088000"},
+    "cat_idr": {"vol_idr": "99999999999", "last": "1"},
+    "eth_idr": {"vol_idr": "500000000000", "last": "50000000"},
+    "eth_btc": {"vol_idr": "900000000000", "last": "0.03"},
+    "new_idr": {"vol_idr": "1", "last": "1"}
+  }}
+}

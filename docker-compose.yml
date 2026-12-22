@@ -1,0 +1,106 @@
+# Profiles keep a 16 GB laptop usable:
+#   core  - what the streaming path needs (Phase 1: Kafka, schema registry, collector, UI)
+#   full  - core + lake/orchestration/dashboards (added in later phases)
+# Start with:  docker compose --profile core up -d --build
+
+name: idr-crypto
+
+x-kafka-image: &kafka-image apache/kafka:4.3.1
+
+services:
+  kafka:
+    image: *kafka-image
+    profiles: [core, full]
+    hostname: kafka
+    ports:
+      - "29092:29092" # for tools on the host (uv run collector, kcat, ...)
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk # any 22-char base64 id; fixed so restarts reuse the data
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false" # topics are created explicitly by kafka-init
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx768m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    mem_limit: 1g
+
+  kafka-init:
+    image: *kafka-image
+    profiles: [core, full]
+    depends_on:
+      kafka: { condition: service_healthy }
+    entrypoint: ["/bin/bash", "/scripts/create-topics.sh"]
+    volumes:
+      - ./docker/create-topics.sh:/scripts/create-topics.sh:ro
+    restart: "no"
+
+  schema-registry:
+    image: apicurio/apicurio-registry:3.2.6
+    profiles: [core, full]
+    depends_on:
+      kafka: { condition: service_healthy }
+    ports:
+      - "8081:8080" # Confluent-compatible API at /apis/ccompat/v7, UI-less REST at /apis/registry/v3
+    environment:
+      APICURIO_STORAGE_KIND: kafkasql # schemas live in a Kafka topic, so they survive restarts
+      APICURIO_KAFKASQL_BOOTSTRAP_SERVERS: kafka:9092
+      APICURIO_KAFKASQL_TOPIC: kafkasql-journal
+      JAVA_OPTS_APPEND: -Xms128m -Xmx384m
+    mem_limit: 600m
+
+  collector:
+    build:
+      context: .
+      dockerfile: docker/collector.Dockerfile
+    profiles: [core, full]
+    depends_on:
+      kafka-init: { condition: service_completed_successfully }
+      schema-registry: { condition: service_started }
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SINK: kafka
+      KAFKA_BOOTSTRAP: kafka:9092
+      SCHEMA_REGISTRY_URL: http://schema-registry:8080/apis/ccompat/v7
+      STATE_PATH: /data/collector-state.json
+    ports:
+      - "9108:9108" # Prometheus metrics
+    volumes:
+      - collector-state:/data
+    restart: unless-stopped
+    mem_limit: 256m
+
+  kafka-ui:
+    image: ghcr.io/kafbat/kafka-ui:latest
+    profiles: [core, full]
+    depends_on:
+      kafka: { condition: service_healthy }
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_SCHEMAREGISTRY: http://schema-registry:8080/apis/ccompat/v7
+      JAVA_OPTS: -Xms128m -Xmx256m
+    mem_limit: 400m
+
+volumes:
+  kafka-data:
+  collector-state:
